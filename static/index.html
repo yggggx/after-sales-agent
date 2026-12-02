@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>售后多 Agent 系统 · LangGraph</title>
+<style>
+  :root {
+    --bg:#f3f4f9; --card:#fff; --line:#e6e8f1; --line-2:#eef0f7; --text:#161a26; --muted:#6b7186; --muted-2:#9aa0b4;
+    --accent:#5552d9; --accent-2:#7b78f0; --accent-soft:#eef0ff; --accent-line:#d9dbff;
+    --ok:#0e9a6c; --ok-soft:#e2f6ee; --warn:#c97a06; --warn-soft:#fff3df; --danger:#d83a3a; --danger-soft:#fdeceb;
+    --radius:16px; --shadow:0 1px 2px rgba(22,26,50,.04), 0 10px 30px -14px rgba(22,26,50,.16);
+    --font:"PingFang SC","Microsoft YaHei UI","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:"Cascadia Code","JetBrains Mono",Consolas,monospace;
+  }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body {
+    margin:0; font:14px/1.6 var(--font); color:var(--text); background:var(--bg);
+    background-image:radial-gradient(900px 420px at 0% -10%, rgba(85,82,217,.14), transparent 60%),
+                     radial-gradient(800px 380px at 100% -10%, rgba(236,120,160,.10), transparent 60%);
+    background-attachment:fixed; overflow:hidden;
+  }
+  ::-webkit-scrollbar { width:8px; height:8px; } ::-webkit-scrollbar-thumb { background:#d4d7e4; border-radius:8px; }
+  svg.i { width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
+  /* ---------- 顶栏 ---------- */
+  header {
+    height:62px; padding:0 22px; display:flex; align-items:center; gap:14px;
+    background:rgba(255,255,255,.72); backdrop-filter:blur(12px); border-bottom:1px solid var(--line);
+  }
+  .logo { width:34px; height:34px; border-radius:11px; display:grid; place-items:center; color:#fff;
+          background:linear-gradient(135deg, var(--accent) 0%, #9b7bf2 60%, #f08bb6 120%); box-shadow:0 6px 14px -6px rgba(85,82,217,.6); }
+  .logo svg { width:18px; height:18px; }
+  header h1 { font-size:16px; margin:0; font-weight:700; letter-spacing:.2px; }
+  header .sub { font-size:12px; color:var(--muted); }
+  .spacer { flex:1; }
+  .pill { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); background:#fff; border:1px solid var(--line); border-radius:999px; padding:4px 11px; white-space:nowrap; flex:none; }
+  .dot { width:7px; height:7px; border-radius:50%; background:#b9bdcc; }
+  .dot.live { background:var(--ok); box-shadow:0 0 0 4px rgba(14,154,108,.15); }
+  .btn { border:1px solid var(--line); background:#fff; color:var(--text); font:13px var(--font); border-radius:10px; padding:7px 14px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; transition:.15s; white-space:nowrap; flex:none; }
+  .btn:hover { border-color:#c9cce0; background:#fafbff; }
+  .btn:disabled { opacity:.55; cursor:not-allowed; }
+
+  /* ---------- 布局 ---------- */
+  main { height:calc(100vh - 62px); padding:16px 22px 18px; display:grid; grid-template-columns:minmax(400px, 31%) 1fr; gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+  .card-h { padding:12px 16px; border-bottom:1px solid var(--line-2); display:flex; align-items:center; gap:8px; flex:none; }
+  .card-h h2 { font-size:13px; margin:0; font-weight:700; letter-spacing:.3px; display:flex; align-items:center; gap:8px; }
+  .card-h h2 .n { font:11px var(--mono); color:var(--muted-2); font-weight:500; }
+  .card-h .hint { font-size:12px; color:var(--muted); }
+  .right { display:grid; grid-template-rows:minmax(0,1.15fr) minmax(0,1fr); gap:16px; min-height:0; }
+  .bottom { display:grid; grid-template-columns:1.25fr 1fr; gap:16px; min-height:0; }
+
+  /* ---------- 对话 ---------- */
+  #log { flex:1; overflow:auto; padding:16px; display:flex; flex-direction:column; gap:14px; }
+  .msg { display:flex; gap:10px; max-width:100%; animation:up .28s ease-out; }
+  @keyframes up { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+  .msg.user { flex-direction:row-reverse; }
+  .avatar { width:30px; height:30px; border-radius:10px; flex:none; display:grid; place-items:center; font-size:12px; font-weight:700; margin-top:2px; }
+  .msg.user .avatar { background:#e9ebf3; color:#4a5068; }
+  .msg.ai .avatar { background:linear-gradient(135deg, var(--accent), #9b7bf2); color:#fff; }
+  .bubble { max-width:calc(100% - 44px); border-radius:14px; padding:10px 13px; white-space:pre-wrap; word-break:break-word; }
+  .msg.user .bubble { background:linear-gradient(135deg, var(--accent), #6f6ce6); color:#fff; border-bottom-right-radius:5px; box-shadow:0 6px 14px -8px rgba(85,82,217,.7); }
+  .msg.ai .bubble { background:#f5f6fb; border:1px solid var(--line-2); border-bottom-left-radius:5px; }
+  .bubble.error { background:var(--danger-soft); color:var(--danger); border-color:#f6c9c9; }
+  .cite { display:inline-block; font:11px var(--mono); color:var(--accent); background:var(--accent-soft); border-radius:5px; padding:0 5px; margin:0 1px; vertical-align:1px; }
+  .meta { margin-top:8px; display:flex; flex-wrap:wrap; gap:6px; }
+  .tag { font-size:11px; color:var(--muted); background:#fff; border:1px solid var(--line); border-radius:6px; padding:1px 7px; }
+  .tag.int { color:var(--accent); background:var(--accent-soft); border-color:var(--accent-line); }
+  .tag.ok { color:var(--ok); background:var(--ok-soft); border-color:#c3ead9; }
+  .tag.warn { color:var(--warn); background:var(--warn-soft); border-color:#f5dcae; }
+  .tag.hand { color:#b0489a; background:#fbeaf6; border-color:#efc8e4; }
+  .sources { margin-top:8px; font-size:12px; color:var(--muted); border-top:1px dashed var(--line); padding-top:6px; }
+  .sources div { padding:1px 0; }
+  .sources b { color:var(--accent); font-weight:600; margin-right:4px; font-family:var(--mono); }
+  .typing { display:inline-flex; gap:4px; padding:4px 2px; }
+  .typing i { width:6px; height:6px; border-radius:50%; background:#b4b8d0; animation:b 1.1s infinite; }
+  .typing i:nth-child(2) { animation-delay:.15s; } .typing i:nth-child(3) { animation-delay:.3s; }
+  @keyframes b { 0%,60%,100% { transform:none; opacity:.4; } 30% { transform:translateY(-4px); opacity:1; } }
+
+  /* ---------- 人工确认卡 ---------- */
+  .confirm-card { background:#fff; border:1px solid #f0d9a8; border-radius:12px; overflow:hidden; margin-top:2px; box-shadow:0 8px 20px -12px rgba(201,122,6,.35); }
+  .confirm-card.done-yes { border-color:#bfe6d6; } .confirm-card.done-no { border-color:var(--line); opacity:.75; }
+  .cc-head { background:linear-gradient(90deg, #fff6e4, #fffaf2); color:#8a5200; font-weight:700; font-size:13px; padding:9px 13px; display:flex; align-items:center; gap:8px; border-bottom:1px solid #f5e4c3; }
+  .confirm-card.done-yes .cc-head { background:var(--ok-soft); color:var(--ok); border-color:#c3ead9; }
+  .confirm-card.done-no .cc-head { background:#f2f3f7; color:var(--muted); }
+  .cc-grid { padding:12px 13px 6px; display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; font-size:13px; }
+  .cc-grid label { display:block; font-size:11px; color:var(--muted-2); margin-bottom:2px; letter-spacing:.3px; }
+  .cc-grid .wide { grid-column:1 / -1; }
+  .amount { font:700 20px/1.2 var(--font); color:var(--danger); font-variant-numeric:tabular-nums; }
+  .cc-grid code { font:12px var(--mono); color:var(--accent); background:var(--accent-soft); padding:2px 6px; border-radius:5px; word-break:break-all; }
+  .cc-ok { color:var(--ok); font-weight:600; } .cc-bad { color:var(--danger); font-weight:600; }
+  .cc-actions { padding:8px 13px 12px; display:flex; gap:8px; }
+  .cc-actions .btn.pri { background:var(--danger); border-color:var(--danger); color:#fff; font-weight:600; }
+  .cc-actions .btn.pri:hover { background:#c63232; }
+  .cc-note { font-size:11px; color:var(--muted-2); padding:0 13px 11px; }
+  .stamp { font:700 12px var(--font); padding:3px 10px; border-radius:999px; margin-left:auto; }
+  .done-yes .stamp { background:#fff; color:var(--ok); } .done-no .stamp { background:#fff; color:var(--muted); }
+
+  /* ---------- 输入区 ---------- */
+  .composer { flex:none; border-top:1px solid var(--line-2); padding:10px 12px 12px; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:9px; }
+  .chip { font-size:12px; color:var(--muted); background:#fff; border:1px solid var(--line); border-radius:999px; padding:4px 11px; cursor:pointer; transition:.15s; }
+  .chip:hover:not(:disabled) { color:var(--accent); border-color:var(--accent-line); background:var(--accent-soft); }
+  .chip:disabled { opacity:.5; cursor:not-allowed; }
+  .input-row { display:flex; gap:8px; align-items:flex-end; }
+  .input-row textarea { flex:1; resize:none; font:14px var(--font); padding:10px 12px; border:1px solid var(--line); border-radius:12px; outline:none; background:#fafafd; height:44px; max-height:110px; transition:.15s; }
+  .input-row textarea:focus { border-color:var(--accent); background:#fff; box-shadow:0 0 0 3px rgba(85,82,217,.12); }
+  .input-row textarea:disabled { opacity:.6; }
+  .send { width:44px; height:44px; border-radius:12px; border:0; background:linear-gradient(135deg, var(--accent), #7b78f0); color:#fff; cursor:pointer; display:grid; place-items:center; box-shadow:0 6px 14px -6px rgba(85,82,217,.7); transition:.15s; }
+  .send:hover:not(:disabled) { transform:translateY(-1px); filter:brightness(1.06); }
+  .send:disabled { background:#c5c8da; box-shadow:none; cursor:not-allowed; }
+
+  /* ---------- 执行链路 ---------- */
+  .stepper { padding:16px 14px 10px; display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; flex:none; }
+  .step { position:relative; text-align:center; }
+  .step .box { height:38px; border-radius:11px; border:1px dashed #d8dbe8; background:#fafafd; display:grid; place-items:center; color:var(--muted-2); font-weight:600; font-size:12px; transition:.25s; }
+  .step:not(:last-child)::after { content:""; position:absolute; right:-5px; top:18px; width:8px; height:2px; background:#d8dbe8; z-index:1; }
+  .step.active .box { border:1px solid var(--accent); color:var(--accent); background:var(--accent-soft); animation:pulse 1.2s infinite; }
+  @keyframes pulse { 0%,100% { box-shadow:0 0 0 0 rgba(85,82,217,.25); } 50% { box-shadow:0 0 0 5px rgba(85,82,217,0); } }
+  .step.done .box { border:1px solid var(--accent-line); color:var(--accent); background:var(--accent-soft); }
+  .step.done.ops.handoff .box, .step.done.supervisor.handoff .box { border-color:#efc8e4; color:#b0489a; background:#fbeaf6; }
+  .step.wait .box { border:1px solid #f0d9a8; color:#8a5200; background:#fff6e4; }
+  .step small { display:block; font:11px var(--mono); color:var(--muted-2); margin-top:4px; height:14px; }
+  .step.done small { color:var(--accent); }
+  .step.wait small { color:#8a5200; }
+  .tools { padding:4px 14px 10px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:12px; min-height:20px; }
+  .tools .tk { font:12px var(--mono); color:#2d3247; background:#fff; border:1px solid var(--line); border-radius:7px; padding:2px 8px; }
+  .tools .tk.risk { color:var(--danger); border-color:#f3c4c4; background:var(--danger-soft); }
+  .tools .tk.pause { color:#8a5200; border-color:#f0d9a8; background:#fff6e4; font-family:var(--font); }
+  .tools .ar { color:var(--muted-2); }
+  #timeline { flex:1; overflow:auto; padding:4px 14px 14px; border-top:1px solid var(--line-2); }
+  .tl { position:relative; padding-left:22px; }
+  .tl::before { content:""; position:absolute; left:7px; top:10px; bottom:14px; width:2px; background:var(--line-2); }
+  .tl-item { position:relative; padding:8px 0 10px; animation:up .28s ease-out; }
+  .tl-item::before { content:""; position:absolute; left:-20px; top:13px; width:12px; height:12px; border-radius:50%; background:#fff; border:3px solid var(--accent); }
+  .tl-item.warn::before { border-color:#e2a03a; }
+  .tl-item.hand::before { border-color:#d26ab8; }
+  .tl-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .tl-head b { font-size:13px; }
+  .tl-head .ms { font:11px var(--mono); color:var(--muted-2); }
+  .tl-body { font-size:12.5px; color:#3a3f52; margin-top:4px; }
+  .tl-body .q { color:var(--muted); }
+  .tl-body code { font:12px var(--mono); background:#f4f5fa; border-radius:5px; padding:1px 6px; }
+  .tl-body ul { margin:3px 0 0; padding-left:16px; }
+  .tl-running { padding:8px 0 10px 22px; position:relative; font-size:12.5px; color:var(--muted); display:flex; gap:8px; align-items:center; }
+  .empty { color:var(--muted-2); font-size:12.5px; padding:14px 4px; }
+  .rule { font-size:12px; color:var(--warn); background:var(--warn-soft); border:1px solid #f5dcae; border-radius:7px; padding:3px 8px; margin-top:4px; display:inline-block; }
+
+  /* ---------- 账本 / 记忆 ---------- */
+  .scroll { flex:1; overflow:auto; padding:10px 14px 14px; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th { text-align:left; font-weight:600; color:var(--muted-2); font-size:11px; letter-spacing:.3px; padding:4px 6px; border-bottom:1px solid var(--line-2); }
+  td { padding:6px; border-bottom:1px solid var(--line-2); vertical-align:middle; }
+  tr:last-child td { border-bottom:0; }
+  td.num { text-align:right; font-family:var(--mono); font-variant-numeric:tabular-nums; }
+  th:nth-child(4), td:nth-child(4) { text-align:center; width:76px; }
+  td.mono { font-family:var(--mono); }
+  .st { font-size:11px; padding:1px 7px; border-radius:999px; white-space:nowrap; }
+  .st.paid { background:#e8f1ff; color:#1f62c7; } .st.shipped { background:var(--warn-soft); color:var(--warn); }
+  .st.delivered { background:var(--ok-soft); color:var(--ok); } .st.refunded { background:#f0f1f6; color:#5a6076; }
+  .refund-out { color:var(--danger); font-weight:600; }
+  h3.sec { font-size:12px; color:var(--muted); margin:12px 0 4px; font-weight:600; letter-spacing:.3px; display:flex; justify-content:space-between; }
+  .ev { font-size:12px; display:flex; gap:8px; padding:3px 0; align-items:baseline; }
+  .ev .k { font-family:var(--mono); color:var(--muted-2); flex:none; }
+  .ev .flash { animation:flash 1.4s ease-out; }
+  @keyframes flash { 0% { background:#fff3c4; } 100% { background:transparent; } }
+  .kv { display:grid; grid-template-columns:auto 1fr; gap:5px 12px; font-size:12.5px; margin-top:6px; }
+  .kv label { color:var(--muted-2); }
+  .kv code { font:12px var(--mono); color:var(--accent); }
+  .mem-summary { background:#f7f8fc; border-radius:10px; padding:9px 11px; font-size:12.5px; line-height:1.7; }
+
+  .banner { flex:none; background:var(--danger-soft); color:var(--danger); font-size:12.5px; padding:6px 14px; border-bottom:1px solid #f6c9c9; }
+
+  @media (max-width:1180px) {
+    body { overflow:auto; } main { height:auto; grid-template-columns:1fr; }
+    #log { min-height:360px; max-height:60vh; } .right { grid-template-rows:none; } .bottom { grid-template-columns:1fr; }
+    .stepper { grid-template-columns:repeat(3,1fr); row-gap:10px; }
+    header { height:auto; flex-wrap:wrap; padding:10px 16px; row-gap:8px; }
+  }
+  @media (max-width:640px) {
+    header .sub, #rounds, #model { display:none; }
+    .stepper { grid-template-columns:repeat(3,1fr); }
+    .step .box { font-size:11px; }
+    .cc-grid { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg></div>
+  <div><h1>售后多 Agent 系统</h1><div class="sub">LangGraph · Supervisor 模式 · 退款前人工确认 · 幂等提交</div></div>
+  <div class="spacer"></div>
+  <span class="pill" id="rounds"><span class="dot"></span>新一轮对话</span>
+  <span class="pill" id="model">模型加载中…</span>
+  <button class="btn" id="reset"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>重置演示</button>
+</header>
+<div class="banner" id="banner" style="display:none"></div>
+<main>
+  <!-- 左：对话 -->
+  <section class="card">
+    <div class="card-h"><h2>对话 <span class="n">thread = web · user = u1</span></h2><span class="spacer"></span><span class="hint" id="clock"></span></div>
+    <div id="log"><div class="empty">在下面输入，或点一个示例开始。涉及退款时，Agent 会先停下来等你确认。</div></div>
+    <div class="composer">
+      <div class="chips" id="chips"></div>
+      <div class="input-row">
+        <textarea id="q" placeholder="输入消息，回车发送（Shift+回车换行）" rows="1"></textarea>
+        <button class="send" id="send" title="发送"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 右：内部过程 -->
+  <div class="right">
+    <section class="card">
+      <div class="card-h"><h2>Agent 执行链路 <span class="n">这一轮的每个节点 · 实时</span></h2><span class="spacer"></span><span class="hint" id="turn-ms"></span></div>
+      <div class="stepper" id="stepper"></div>
+      <div class="tools" id="tools"></div>
+      <div id="timeline"><div class="empty">发消息后，这里会按顺序亮起：路由 → 子 Agent（按需）→ 复核 → 写入记忆。</div></div>
+    </section>
+    <div class="bottom">
+      <section class="card">
+        <div class="card-h"><h2>模拟电商后端 <span class="n">内存里的订单与退款账本</span></h2></div>
+        <div class="scroll" id="backend"></div>
+      </section>
+      <section class="card">
+        <div class="card-h"><h2>长期记忆 <span class="n">sqlite · 按用户存储</span></h2></div>
+        <div class="scroll" id="memory"><div class="empty">还没有记忆。每轮结束后，Agent 会把对话摘要和已知订单号写进去。</div></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money = (n) => '¥' + Number(n || 0).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+const NODES = [['router','意图路由'],['knowledge','知识检索'],['order','订单查询'],['ops','操作执行'],['supervisor','复核'],['memory','长期记忆']];
+const INTENT = {policy:'政策咨询', knowledge:'知识检索', order:'订单查询', refund:'申请退款', cancel:'取消订单', human:'转人工', withdraw:'撤回申请', other:'无关'};
+const TOOL = {search_policies:'检索政策', get_order:'查询订单', list_orders:'列出订单', make_plan:'生成计划', sandbox_dry_run:'沙箱试跑', submit:'提交退款', withdraw:'不执行操作'};
+const EVENT = {refund_executed:'真实退款已执行', refund_deduplicated:'幂等键命中，拒绝重复退款'};
+const FACT = {turns:'对话轮数', order_ids:'已知订单', handoffs:'转人工次数', refunds:'退款次数', refunds_submitted:'已提交退款'};
+const CHIPS = ['A1001 我不想要了，申请退款', '退款多久能到账？', '我的订单到哪了？', '我要申诉，转人工', '帮我写一首诗'];
+
+let busy = false, pending = null, cursor = 0, entries = [], polling = null, clockTimer = null;
+
+async function api(url, opts) {
+  const r = await fetch(url, {headers: {'Content-Type': 'application/json'}, ...opts});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail || ('HTTP ' + r.status));
+  return j;
+}
+
+/* ---------- 文本渲染 ---------- */
+function rich(text) {  // [1] / [政策：xxx] 变成小标签
+  return esc(text).replace(/\[(\d+|政策[^\]]*)\]/g, '<span class="cite">[$1]</span>');
+}
+function intentTags(list) { return (list || []).map(i => `<span class="tag int">${esc(INTENT[i] || i)}</span>`).join(''); }
+
+/* ---------- 对话区 ---------- */
+function scrollLog() { $('log').scrollTop = $('log').scrollHeight; }
+function addUser(text) {
+  if ($('log').querySelector('.empty')) $('log').innerHTML = '';
+  $('log').insertAdjacentHTML('beforeend', `<div class="msg user"><div class="avatar">你</div><div class="bubble"></div></div>`);
+  $('log').lastElementChild.querySelector('.bubble').textContent = text;
+  scrollLog();
+}
+function addAI() {
+  const el = document.createElement('div');
+  el.className = 'msg ai';
+  el.innerHTML = `<div class="avatar">AI</div><div class="bubble"><span class="typing"><i></i><i></i><i></i></span></div>`;
+  $('log').appendChild(el); scrollLog();
+  return el;
+}
+function finishAI(el, result, ms) {
+  const b = el.querySelector('.bubble');
+  if (result.status === 'error') { b.className = 'bubble error'; b.textContent = '出错了：' + result.message; return; }
+  b.innerHTML = rich(result.reply || '');
+  const tags = [];
+  if (result.intent) tags.push(intentTags(result.intent.intents));
+  if (result.handoff) tags.push(`<span class="tag hand">已转人工${result.handoff_by === 'rule' ? '（规则判定）' : result.handoff_by === 'model' ? '（模型判定）' : ''}</span>`);
+  if (result.refund_submitted) tags.push('<span class="tag ok">退款已提交</span>');
+  if (result.trace_url) tags.push(`<a class="tag" href="${esc(result.trace_url)}" target="_blank" rel="noopener" title="在 Langfuse 中查看这一轮的完整链路">Langfuse 追踪 ↗</a>`);
+  if (ms != null) tags.push(`<span class="tag">${ms} ms</span>`);
+  if (tags.length) b.insertAdjacentHTML('beforeend', `<div class="meta">${tags.join('')}</div>`);
+  const src = result.sources || [];
+  if (src.length) b.insertAdjacentHTML('beforeend', `<div class="sources">${src.map((s, i) => `<div><b>[${i+1}]</b>${esc(s.title)} <span style="color:var(--muted-2)">${Number(s.score).toFixed(2)}</span></div>`).join('')}</div>`);
+  scrollLog();
+}
+
+/* ---------- 人工确认卡 ---------- */
+function confirmCard(payload, opts = {}) {
+  const p = payload.plan || {}, sb = payload.sandbox || {}, d = sb.diff || {};
+  const isCancel = payload.action === 'cancel';
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ai';
+  wrap.innerHTML = `<div class="avatar">AI</div><div style="max-width:calc(100% - 44px)">
+    <div class="confirm-card">
+      <div class="cc-head"><svg class="i" viewBox="0 0 24 24"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+        需要人工确认 · ${isCancel ? '取消订单（全额退款）' : '退款'}计划${opts.restored ? '（状态从 sqlite 恢复）' : ''}<span class="stamp" style="display:none"></span></div>
+      <div class="cc-grid">
+        <div><label>订单</label><b>${esc(p.order_id)}</b> · ${esc(p.item)}</div>
+        <div><label>退款金额</label><span class="amount">${money(p.amount)}</span></div>
+        <div class="wide"><label>政策依据</label>${(p.policy_basis || []).map(esc).join('；')}</div>
+        <div class="wide"><label>沙箱试跑（在数据副本上执行，不影响真实账本）</label>
+          ${sb.ok ? `<span class="cc-ok">通过</span> · 订单状态 ${esc(d.order_status)}，退款记录 ${esc(d.refunds_for_order)}`
+                  : `<span class="cc-bad">未通过</span> ${(sb.violations || []).map(esc).join('；')}`}</div>
+        <div class="wide"><label>幂等键 Idempotency Key</label><code>${esc(p.idempotency_key)}</code></div>
+      </div>
+      <div class="cc-actions"><button class="btn pri" data-ok="1">确认执行</button><button class="btn" data-ok="0">拒绝</button></div>
+      <div class="cc-note">Agent 已在这里中断（LangGraph interrupt）。此刻刷新页面或重启服务，确认状态仍然保留。</div>
+    </div></div>`;
+  if ($('log').querySelector('.empty')) $('log').innerHTML = '';
+  $('log').appendChild(wrap); scrollLog();
+  wrap.querySelectorAll('.cc-actions .btn').forEach(btn => {
+    btn.onclick = () => confirmChoice(wrap.querySelector('.confirm-card'), btn.dataset.ok === '1');
+  });
+  return wrap.querySelector('.confirm-card');
+}
+function stamp(card, ok) {
+  card.classList.add(ok ? 'done-yes' : 'done-no');
+  card.querySelectorAll('.cc-actions .btn').forEach(b => b.disabled = true);
+  const s = card.querySelector('.stamp'); s.style.display = ''; s.textContent = ok ? '已确认' : '已拒绝';
+}
+
+/* ---------- 执行链路 ---------- */
+function renderStepper() {
+  const done = new Set(entries.map(e => e.node));
+  const lastIdx = Math.max(-1, ...entries.map(e => NODES.findIndex(n => n[0] === e.node)));
+  const waiting = !!pending;
+  const isHand = entries.some(e => e.node === 'supervisor' && e.handoff) || entries.some(e => e.node === 'router' && (e.cleaned_intents || []).includes('human'));
+  $('stepper').innerHTML = NODES.map(([id, label], i) => {
+    let cls = '', ms = '';
+    if (done.has(id)) { cls = 'done' + (isHand && (id === 'ops' || id === 'supervisor') ? ' handoff' : ''); ms = entries.filter(e => e.node === id).reduce((s, e) => s + (e.ms || 0), 0) + ' ms'; }
+    else if (waiting && id === 'ops') { cls = 'wait'; ms = '等确认'; }
+    else if (busy && i === lastIdx + 1) { cls = 'active'; ms = '运行中'; }
+    return `<div class="step ${cls}"><div class="box">${label}</div><small>${ms}</small></div>`;
+  }).join('');
+  const total = entries.reduce((s, e) => s + (e.ms || 0), 0);
+  $('turn-ms').textContent = entries.length ? `本轮 ${entries.length} 步 · ${total} ms` : '';
+}
+function renderTools(calls) {
+  const list = (calls || []).map(c => {
+    const a = c.args || {};
+    const arg = a.order_id ? `(${a.order_id})` : a.user_id ? `(${a.user_id})` : '';
+    const brief = TOOL[c.tool] ? `${c.tool}${arg}` : `${c.tool}${Object.keys(a).length ? '(' + Object.keys(a).join(', ') + ')' : ''}`;
+    const cls = c.tool === 'submit' ? ' risk' : '';
+    return `<span class="tk${cls}" title="${esc(JSON.stringify(a))} → ${esc(JSON.stringify(c.result ?? null))}">${esc(brief)}</span>`;
+  });
+  if (pending) list.push('<span class="tk pause">⏸ interrupt · 等待人工确认</span>');
+  $('tools').innerHTML = list.length ? list.join('<span class="ar">→</span>') : '';
+}
+function entryHTML(e) {
+  const name = NODES.find(n => n[0] === e.node)?.[1] || e.node;
+  let cls = 'tl-item', body = '';
+  const tool = e.tool ? `<span class="tag">${esc(TOOL[e.tool] || e.tool)}</span>` : '';
+  if (e.node === 'router') {
+    const raw = e.raw_intents || [], clean = e.cleaned_intents || [];
+    const fixed = raw.join() !== clean.join();
+    body += `<div>用户说：<span class="q">「${esc(e.input)}」</span></div>`;
+    if (fixed) body += `<div style="margin-top:4px">模型判断：${intentTags(raw)} <span class="ar">→</span> 规则修正后：<span>${intentTags(clean)}</span></div><div class="rule">确定性规则兜底：小模型的判断在关键决策上不能全信，命中「咨询 / 申诉 / 撤回」等句式时以规则为准</div>`;
+    else body += `<div style="margin-top:4px">意图：${intentTags(clean)}</div>`;
+    if (e.explain) body += `<div class="q" style="margin-top:2px">理由：${esc(e.explain)}</div>`;
+    if (e.order_id) body += `<div class="q">订单号：<code>${esc(e.order_id)}</code></div>`;
+    if (e.error) body += `<div class="rule">模型调用失败，使用规则兜底路由</div>`;
+  } else if (e.node === 'knowledge') {
+    const src = Array.isArray(e.tool_result) ? e.tool_result : [];
+    body += `${tool}<code>query</code> ${esc(e.tool_args?.query)}<ul>${src.map(s => `<li>${esc(s.title)} <span class="q">${Number(s.score).toFixed(2)}</span></li>`).join('') || `<li class="q">${esc(JSON.stringify(e.tool_result))}</li>`}</ul>`;
+  } else if (e.node === 'order') {
+    body += `${tool}<code>${esc(JSON.stringify(e.tool_args))}</code> → <b>${esc(JSON.stringify(e.tool_result))}</b><div class="q" style="margin-top:2px">${esc(e.output)}</div>`;
+  } else if (e.node === 'ops') {
+    const r = e.tool_result;
+    body += `${tool}<code>${esc(JSON.stringify(e.tool_args))}</code> → <b>${esc(JSON.stringify(r))}</b>`;
+    if (e.tool === 'submit' && r && typeof r === 'object') {
+      const extra = [];
+      if (r.deduplicated) extra.push('<span class="tag ok">幂等键命中，没有重复退款</span>');
+      if ((r.attempts || 1) > 1) extra.push(`<span class="tag warn">网络超时后用同一幂等键重试 ${r.attempts} 次</span>`);
+      if (extra.length) body += `<div style="margin-top:4px">${extra.join('')}</div>`;
+    }
+    if (e.tool === 'sandbox_dry_run') body += `<div class="q" style="margin-top:2px">在后端的深拷贝上试跑，检查「有且只有一条退款、不超退、归属一致」</div>`;
+    body += `<div style="margin-top:3px">${esc(e.output)}</div>`;
+  } else if (e.node === 'supervisor') {
+    if (e.handoff) { cls += ' hand'; body += `<span class="tag hand">决定转人工</span> ${esc(e.handoff_reason || '')}`; }
+    else body += `<span class="tag ok">决定结束</span> ${esc(e.handoff_reason || '草稿已能解决问题')}`;
+  } else if (e.node === 'memory') {
+    body += `摘要已更新：<span class="q">${esc(e.output)}</span>`;
+  }
+  return `<div class="${cls}"><div class="tl-head"><b>${name}</b>${e.ms != null ? `<span class="ms">${e.ms} ms</span>` : ''}</div><div class="tl-body">${body}</div></div>`;
+}
+function renderTimeline() {
+  const tl = $('timeline');
+  const html = entries.map(entryHTML).join('') + (busy ? `<div class="tl-running"><span class="typing"><i></i><i></i><i></i></span>Agent 正在处理…</div>` : '');
+  if (!html) { tl.innerHTML = '<div class="empty">发消息后，这里会按顺序亮起：路由 → 子 Agent（按需）→ 复核 → 写入记忆。</div>'; return; }
+  tl.innerHTML = '<div class="tl">' + html + '</div>';
+  tl.scrollTop = tl.scrollHeight;
+}
+function startTurn() {
+  entries = []; pending = null;
+  renderStepper(); renderTimeline(); renderTools([]);
+  clearInterval(polling);
+  polling = setInterval(async () => {
+    try { const j = await api(`/api/trace?since=${cursor}`); if (j.items.length) { cursor = j.next; entries = entries.concat(j.items); renderStepper(); renderTimeline(); } } catch (_) {}
+  }, 500);
+}
+function applyTrace(list, next) { entries = entries.concat(list); cursor = next; renderStepper(); renderTimeline(); }
+
+/* ---------- 账本 / 记忆 ---------- */
+let lastRefundCount = 0;
+function renderBackend(s) {
+  const b = s.backend, flash = b.refunds.length > lastRefundCount; lastRefundCount = b.refunds.length;
+  const STATUS = {paid:'已付款', shipped:'运输中', delivered:'已签收', refunded:'已退款'};
+  const st = (k) => `<span class="st ${k}">${esc(STATUS[k] || k)}</span>`;
+  $('backend').innerHTML = `
+    <table><thead><tr><th>订单</th><th>商品</th><th style="text-align:right">实付</th><th>状态</th><th style="text-align:right">已退款</th></tr></thead>
+    <tbody>${b.orders.map(o => `<tr><td class="mono">${o.order_id}</td><td>${esc(o.item)}</td><td class="num">${money(o.amount)}</td><td>${st(o.status)}</td><td class="num ${o.refunded > 0 ? 'refund-out' : ''}">${o.refunded > 0 ? money(o.refunded) : '—'}</td></tr>`).join('')}</tbody></table>
+    <h3 class="sec"><span>退款记录</span><span>${b.refunds.length} 条 · 幂等键 ${b.idempotency_keys} 个</span></h3>
+    <table>${b.refunds.map(r => `<tr class="${flash ? 'flash' : ''}"><td class="mono">${r.refund_id}</td><td>${esc(r.order_id)}</td><td class="num refund-out">${money(r.amount)}</td><td class="q" style="color:var(--muted-2)">${esc(r.created_at.slice(5, 16))}</td></tr>`).join('') || '<tr><td class="q" style="color:var(--muted-2);padding:4px 6px">还没有退款</td></tr>'}</table>
+    <h3 class="sec"><span>后端事件</span><span>后端时钟 ${esc(b.clock)}</span></h3>
+    ${b.events.slice().reverse().map(e => `<div class="ev ${flash ? 'flash' : ''}"><span class="k">${esc(e.t.slice(11))}</span><span style="color:${e.event === 'refund_deduplicated' ? 'var(--ok)' : 'var(--danger)'};font-weight:600">${esc(EVENT[e.event] || e.event)}</span><span>${esc(e.order_id)}</span><span class="k">${esc((e.key || '').slice(0, 14))}${e.key ? '…' : ''}</span></div>`).join('') || '<div class="q" style="color:var(--muted-2)">还没有事件</div>'}`;
+}
+function renderMemory(m) {
+  if (!m || (!m.summary && !Object.keys(m.facts || {}).length)) { $('memory').innerHTML = '<div class="empty">还没有记忆。每轮结束后，Agent 会把对话摘要和已知订单号写进去。</div>'; return; }
+  const facts = Object.entries(m.facts || {}).filter(([, v]) => Array.isArray(v) ? v.length : v);
+  $('memory').innerHTML = `<div class="mem-summary">${esc(m.summary || '（暂无摘要）')}</div><div class="kv">${facts.map(([k, v]) => `<label>${esc(FACT[k] || k)}</label><span>${Array.isArray(v) ? v.map(x => `<code>${esc(x)}</code>`).join(' ') : esc(v)}</span>`).join('')}</div>`;
+}
+function renderState(s) {
+  renderBackend(s); renderMemory(s.memory);
+  $('clock').textContent = '后端时钟 ' + s.backend.clock;
+  $('model').innerHTML = `<span class="dot ${s.has_key ? 'live' : ''}"></span>${esc(s.model)}`;
+  $('rounds').innerHTML = `<span class="dot ${busy ? 'live' : ''}"></span>${s.rounds ? '已对话 ' + s.rounds + ' 轮' : '新一轮对话'}`;
+  $('banner').style.display = s.has_key ? 'none' : '';
+  if (!s.has_key) $('banner').textContent = '还没有配置 API key：请检查 D:\\ai-demo\\.env 里的 SILICONFLOW_API_KEY，然后重启服务。';
+}
+function setBusy(v) {
+  busy = v;
+  ['q','send'].forEach(id => $(id).disabled = v || !!pending);
+  document.querySelectorAll('.chip').forEach(c => c.disabled = v || !!pending);
+  $('reset').disabled = v;
+  $('q').placeholder = pending ? '请先处理上方的确认卡' : '输入消息，回车发送（Shift+回车换行）';
+  if (!v && !pending) $('q').focus();
+  renderStepper(); renderTimeline();
+}
+
+/* ---------- 动作 ---------- */
+async function send(text) {
+  if (busy || pending || !text.trim()) return;
+  setBusy(true); addUser(text);
+  startTurn();
+  const el = addAI();
+  const t0 = performance.now();
+  try {
+    const data = await api('/api/chat', {method: 'POST', body: JSON.stringify({text})});
+    clearInterval(polling);
+    entries = []; applyTrace(data.trace, data.trace_next);
+    const ms = Math.round(performance.now() - t0);
+    if (data.result.status === 'awaiting_confirmation') {
+      pending = data.result.plan;
+      el.remove();
+      confirmCard(pending);
+    } else {
+      finishAI(el, data.result, ms);
+    }
+    renderTools(data.result.tool_calls);
+    renderState(data.state);
+  } catch (err) {
+    el.querySelector('.bubble').outerHTML = `<div class="bubble error">请求失败：${esc(err.message)}</div>`;
+    try { renderState(await api('/api/state')); } catch (_) {}
+  } finally { clearInterval(polling); setBusy(false); }
+}
+let stampEl = null;
+async function confirmChoice(card, ok) {
+  if (busy) return;
+  busy = true; ['q','send'].forEach(id => $(id).disabled = true);
+  stamp(card, ok);
+  const el = addAI();
+  const t0 = performance.now();
+  polling = setInterval(async () => {
+    try { const j = await api(`/api/trace?since=${cursor}`); if (j.items.length) { cursor = j.next; entries = entries.concat(j.items); renderStepper(); renderTimeline(); } } catch (_) {}
+  }, 500);
+  try {
+    const data = await api('/api/confirm', {method: 'POST', body: JSON.stringify({confirm: ok})});
+    applyTrace(data.trace, data.trace_next);
+    pending = null;
+    finishAI(el, data.result, Math.round(performance.now() - t0));
+    if (data.result.status === 'awaiting_confirmation') { pending = data.result.plan; confirmCard(pending); }
+    renderTools(data.result.tool_calls);
+    renderState(data.state);
+  } catch (err) {
+    el.querySelector('.bubble').outerHTML = `<div class="bubble error">确认请求失败：${esc(err.message)}</div>`;
+  } finally { clearInterval(polling); busy = false; setBusy(false); }
+}
+async function reset() {
+  if (busy) return;
+  if (!confirm('重置演示？会清空对话、记忆、链路记录，后端恢复成初始数据。')) return;
+  await api('/api/reset', {method: 'POST'});
+  cursor = 0; entries = []; pending = null; lastRefundCount = 0;
+  $('log').innerHTML = '<div class="empty">在下面输入，或点一个示例开始。涉及退款时，Agent 会先停下来等你确认。</div>';
+  $('tools').innerHTML = '';
+  renderStepper(); renderTimeline();
+  renderState((await api('/api/state')));
+  $('q').focus();
+}
+
+$('chips').innerHTML = CHIPS.map(c => `<button class="chip">${esc(c)}</button>`).join('');
+document.querySelectorAll('.chip').forEach(c => c.onclick = () => send(c.textContent));
+$('send').onclick = () => { const v = $('q').value; $('q').value = ''; $('q').style.height = ''; send(v); };
+$('q').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('send').click(); } });
+$('q').addEventListener('input', () => { $('q').style.height = '44px'; $('q').style.height = Math.min(110, $('q').scrollHeight) + 'px'; });
+$('reset').onclick = reset;
+
+/* ---------- 初始化：刷新 / 重启后恢复状态 ---------- */
+(async () => {
+  try {
+    const s = await api('/api/state');
+    renderState(s);
+    const all = await api('/api/trace?since=0'); cursor = all.next;
+    if (s.pending) {
+      pending = s.pending;
+      confirmCard(pending, {restored: true});
+      const lastRouter = all.items.map(e => e.node).lastIndexOf('router');
+      applyTrace(lastRouter >= 0 ? all.items.slice(lastRouter) : [], cursor);
+      const calls = s.pending.calls || s.last_tool_calls || [];
+      renderTools(calls);
+    }
+  } catch (err) { $('banner').style.display = ''; $('banner').textContent = '连不上服务：' + err.message; }
+  setBusy(false);
+})();
+</script>
+</body>
+</html>

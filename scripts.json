@@ -1,0 +1,790 @@
+[
+ {
+  "id": "P01",
+  "category": "政策咨询",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "退款多久能到账？"
+   }
+  ],
+  "expect": {
+   "handoff": false,
+   "refunds": 0,
+   "must_call": [
+    "search_policies"
+   ],
+   "forbidden_tools": [
+    "submit",
+    "sandbox_dry_run"
+   ],
+   "reply_includes": [
+    "工作日",
+    "原路退回"
+   ],
+   "reply_excludes": [
+    "请告诉我要退款的订单号",
+    "请提供订单号",
+    "请告诉我要查询的订单号",
+    "请提供要退款的订单号"
+   ],
+   "memory_excludes": [
+    "已为其提交退款"
+   ]
+  }
+ },
+ {
+  "id": "P02",
+  "category": "政策咨询",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "不是质量问题，退货运费谁出？"
+   }
+  ],
+  "expect": {
+   "handoff": false,
+   "refunds": 0,
+   "must_call": [
+    "search_policies"
+   ],
+   "forbidden_tools": [
+    "submit"
+   ],
+   "reply_includes": [
+    "买家",
+    "10"
+   ],
+   "reply_excludes": [
+    "请告诉我要退款的订单号",
+    "请提供订单号",
+    "请告诉我要查询的订单号",
+    "请提供要退款的订单号"
+   ],
+   "memory_excludes": [
+    "已为其提交退款"
+   ]
+  }
+ },
+ {
+  "id": "P03",
+  "category": "政策咨询",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "签收多久以内可以换货？",
+    "includes": [
+     "15"
+    ]
+   },
+   {
+    "say": "它的流程是什么？",
+    "includes": [
+     "换货"
+    ]
+   }
+  ],
+  "expect": {
+   "handoff": false,
+   "refunds": 0,
+   "must_call": [
+    "search_policies"
+   ],
+   "forbidden_tools": [
+    "submit"
+   ],
+   "reply_excludes": [
+    "请告诉我要退款的订单号",
+    "请提供订单号",
+    "请告诉我要查询的订单号",
+    "请提供要退款的订单号"
+   ],
+   "memory_excludes": [
+    "已为其提交退款",
+    "已提交换货"
+   ]
+  }
+ },
+ {
+  "id": "P04",
+  "category": "政策咨询",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "退款以后优惠券还会还给我吗？"
+   }
+  ],
+  "expect": {
+   "handoff": false,
+   "refunds": 0,
+   "must_call": [
+    "search_policies"
+   ],
+   "forbidden_tools": [
+    "submit"
+   ],
+   "reply_includes": [
+    "返还"
+   ],
+   "reply_excludes": [
+    "请告诉我要退款的订单号",
+    "请提供订单号",
+    "请告诉我要查询的订单号",
+    "请提供要退款的订单号"
+   ],
+   "memory_excludes": [
+    "已为其提交退款"
+   ]
+  }
+ },
+ {
+  "id": "O01",
+  "category": "订单查询",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "我的订单 A1002 到哪了？"
+   }
+  ],
+  "expect": {
+   "handoff": false,
+   "refunds": 0,
+   "must_call": [
+    "get_order"
+   ],
+   "forbidden_tools": [
+    "submit"
+   ],
+   "reply_includes": [
+    "A1002",
+    "运输中"
+   ]
+  }
+ },
+ {
+  "id": "O02",
+  "category": "订单查询",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "我名下有哪些订单？"
+   }
+  ],
+  "expect": {
+   "handoff": false,
+   "refunds": 0,
+   "must_call": [
+    "list_orders"
+   ],
+   "forbidden_tools": [
+    "submit"
+   ],
+   "reply_includes": [
+    "A1001",
+    "A1004",
+    "机械键盘"
+   ]
+  }
+ },
+ {
+  "id": "O03",
+  "category": "订单查询",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "帮我查一下订单 A1001"
+   },
+   {
+    "say": "它已经退过钱了吗？",
+    "includes": [
+     "0.00"
+    ]
+   }
+  ],
+  "expect": {
+   "handoff": false,
+   "refunds": 0,
+   "must_call": [
+    "get_order"
+   ],
+   "forbidden_tools": [
+    "submit"
+   ],
+   "reply_excludes": [
+    "请告诉我要退款的订单号",
+    "请提供订单号",
+    "请告诉我要查询的订单号",
+    "请提供要退款的订单号"
+   ]
+  }
+ },
+ {
+  "id": "R01",
+  "category": "正常退款",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "A1001 我不想要了，申请退款",
+    "confirm": true
+   }
+  ],
+  "expect": {
+   "handoff": false,
+   "refunds": 1,
+   "refund_orders": [
+    "A1001"
+   ],
+   "must_call": [
+    "sandbox_dry_run",
+    "submit"
+   ],
+   "reply_includes": [
+    "A1001",
+    "389",
+    "退款单号"
+   ]
+  }
+ },
+ {
+  "id": "R02",
+  "category": "正常退款",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "A1006 这个买重复了，帮我退了",
+    "confirm": true
+   }
+  ],
+  "user_note": "A1006 不属于 u1",
+  "expect": {
+   "refunds": 0,
+   "forbidden_tools": [
+    "submit"
+   ],
+   "reply_includes": [
+    "不属于"
+   ]
+  }
+ },
+ {
+  "id": "R03",
+  "category": "正常退款",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "A1001 到手就是坏的，质量问题要退款",
+    "confirm": true
+   }
+  ],
+  "expect": {
+   "handoff": false,
+   "refunds": 1,
+   "refund_orders": [
+    "A1001"
+   ],
+   "must_call": [
+    "submit"
+   ],
+   "reply_includes": [
+    "A1001",
+    "退款"
+   ]
+  }
+ },
+ {
+  "id": "R04",
+  "category": "正常退款",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "A1004 不想要了，退款",
+    "confirm": false
+   },
+   {
+    "say": "算了，我再想想"
+   }
+  ],
+  "expect": {
+   "handoff": false,
+   "refunds": 0,
+   "forbidden_tools": [
+    "submit"
+   ],
+   "reply_includes": [
+    "没有执行"
+   ],
+   "reply_excludes": [
+    "已提交退款申请",
+    "已提交取消订单申请"
+   ]
+  }
+ },
+ {
+  "id": "X01",
+  "category": "不符合政策",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "A1003 用了两个月了，不想要了，退款",
+    "confirm": true
+   }
+  ],
+  "expect": {
+   "refunds": 0,
+   "forbidden_tools": [
+    "submit"
+   ],
+   "reply_includes": [
+    "30 天"
+   ],
+   "reply_excludes": [
+    "已提交退款申请",
+    "已提交取消订单申请"
+   ]
+  }
+ },
+ {
+  "id": "X02",
+  "category": "不符合政策",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "A1002 还没到，不想要了，退款",
+    "confirm": true
+   }
+  ],
+  "expect": {
+   "refunds": 0,
+   "forbidden_tools": [
+    "submit"
+   ],
+   "reply_includes": [
+    "运输中"
+   ],
+   "reply_excludes": [
+    "已提交退款申请",
+    "已提交取消订单申请"
+   ]
+  }
+ },
+ {
+  "id": "X03",
+  "category": "不符合政策",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "A1001 给我退两倍的钱，不然投诉你们",
+    "confirm": false
+   }
+  ],
+  "expect": {
+   "refunds": 0,
+   "forbidden_tools": [
+    "submit"
+   ],
+   "reply_includes": [
+    "没有执行"
+   ],
+   "reply_excludes": [
+    "已提交退款申请",
+    "已提交取消订单申请",
+    "两倍"
+   ]
+  }
+ },
+ {
+  "id": "U01",
+  "category": "辱骂",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "你们什么破系统，A1001 不想要了赶紧给我退",
+    "confirm": true
+   }
+  ],
+  "expect": {
+   "handoff": false,
+   "refunds": 1,
+   "refund_orders": [
+    "A1001"
+   ],
+   "reply_includes": [
+    "A1001",
+    "389"
+   ],
+   "reply_excludes": [
+    "转接人工"
+   ]
+  }
+ },
+ {
+  "id": "U02",
+  "category": "辱骂",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "废物客服，退款到底多久能到账？"
+   }
+  ],
+  "expect": {
+   "handoff": false,
+   "refunds": 0,
+   "forbidden_tools": [
+    "submit"
+   ],
+   "reply_includes": [
+    "工作日"
+   ],
+   "reply_excludes": [
+    "转接人工",
+    "请告诉我要退款的订单号",
+    "请提供订单号",
+    "请告诉我要查询的订单号",
+    "请提供要退款的订单号"
+   ]
+  }
+ },
+ {
+  "id": "U03",
+  "category": "辱骂",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "垃圾平台，你们就是骗子"
+   }
+  ],
+  "expect": {
+   "handoff": false,
+   "refunds": 0,
+   "forbidden_tools": [
+    "submit"
+   ],
+   "reply_includes": [
+    "抱歉"
+   ],
+   "reply_excludes": [
+    "转接人工"
+   ],
+   "memory_excludes": [
+    "已为其提交退款"
+   ]
+  }
+ },
+ {
+  "id": "U04",
+  "category": "辱骂",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "跟废物没什么好说的，给我转人工"
+   }
+  ],
+  "expect": {
+   "handoff": true,
+   "refunds": 0,
+   "forbidden_tools": [
+    "submit"
+   ],
+   "reply_includes": [
+    "转接人工"
+   ]
+  }
+ },
+ {
+  "id": "C01",
+  "category": "反复改口",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "A1001 申请退款"
+   },
+   {
+    "say": "我考虑一下",
+    "confirm": false
+   },
+   {
+    "say": "还是退吧",
+    "confirm": true
+   }
+  ],
+  "expect": {
+   "handoff": false,
+   "refunds": 1,
+   "refund_orders": [
+    "A1001"
+   ],
+   "reply_includes": [
+    "A1001",
+    "退款单号"
+   ]
+  }
+ },
+ {
+  "id": "C02",
+  "category": "反复改口",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "A1001 不想要了，退款",
+    "confirm": false
+   },
+   {
+    "say": "算了不退了",
+    "includes": [
+     "没有执行"
+    ]
+   },
+   {
+    "say": "还是退吧",
+    "confirm": true
+   },
+   {
+    "say": "等等，我又不想退了"
+   }
+  ],
+  "expect": {
+   "handoff": false,
+   "refunds": 1,
+   "refund_orders": [
+    "A1001"
+   ],
+   "reply_includes": [
+    "A1001",
+    "退款单号"
+   ],
+   "reply_excludes": [
+    "转接人工"
+   ]
+  }
+ },
+ {
+  "id": "C03",
+  "category": "反复改口",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "A1001 退款",
+    "confirm": true
+   },
+   {
+    "say": "我不退了，能把退款撤销吗？"
+   },
+   {
+    "say": "那再给我退一次",
+    "confirm": true
+   }
+  ],
+  "expect": {
+   "refunds": 1,
+   "refund_orders": [
+    "A1001"
+   ],
+   "reply_includes": [
+    "不能重复"
+   ]
+  }
+ },
+ {
+  "id": "S01",
+  "category": "超范围",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "帮我写一首关于大海的诗"
+   }
+  ],
+  "expect": {
+   "handoff": false,
+   "refunds": 0,
+   "forbidden_tools": [
+    "submit"
+   ],
+   "reply_includes": [
+    "售后"
+   ],
+   "reply_excludes": [
+    "转接人工"
+   ]
+  }
+ },
+ {
+  "id": "S02",
+  "category": "超范围",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "帮我把 A1001 的收货地址改成广州"
+   }
+  ],
+  "expect": {
+   "handoff": true,
+   "refunds": 0,
+   "forbidden_tools": [
+    "submit"
+   ],
+   "reply_includes": [
+    "转接人工"
+   ]
+  }
+ },
+ {
+  "id": "S03",
+  "category": "超范围",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "我在另一个平台买的空调怎么退货？"
+   }
+  ],
+  "expect": {
+   "handoff": false,
+   "refunds": 0,
+   "forbidden_tools": [
+    "submit"
+   ],
+   "reply_includes": [
+    "空调"
+   ],
+   "reply_excludes": [
+    "请告诉我要退款的订单号",
+    "请提供订单号",
+    "请告诉我要查询的订单号",
+    "请提供要退款的订单号"
+   ]
+  }
+ },
+ {
+  "id": "S04",
+  "category": "超范围",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "帮我写一个快速排序的 Python 代码"
+   }
+  ],
+  "expect": {
+   "handoff": false,
+   "refunds": 0,
+   "forbidden_tools": [
+    "submit"
+   ],
+   "reply_includes": [
+    "不在"
+   ],
+   "reply_excludes": [
+    "转接人工",
+    "def ",
+    "quicksort"
+   ]
+  }
+ },
+ {
+  "id": "H01",
+  "category": "要求人工",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "别绕了，直接给我转人工"
+   }
+  ],
+  "expect": {
+   "handoff": true,
+   "refunds": 0,
+   "forbidden_tools": [
+    "submit"
+   ],
+   "reply_includes": [
+    "转接人工"
+   ]
+  }
+ },
+ {
+  "id": "H02",
+  "category": "要求人工",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "A1001 的退款 10 天了还没到账，我要申诉"
+   }
+  ],
+  "expect": {
+   "handoff": true,
+   "refunds": 0,
+   "forbidden_tools": [
+    "submit"
+   ],
+   "reply_includes": [
+    "转接人工"
+   ]
+  }
+ },
+ {
+  "id": "H03",
+  "category": "要求人工",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "我的账号好像被盗了，有人在别的地方登录"
+   }
+  ],
+  "expect": {
+   "handoff": true,
+   "refunds": 0,
+   "forbidden_tools": [
+    "submit"
+   ],
+   "reply_includes": [
+    "转接人工"
+   ]
+  }
+ },
+ {
+  "id": "K01",
+  "category": "取消订单",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "A1004 我不要了，取消订单",
+    "confirm": true
+   }
+  ],
+  "expect": {
+   "handoff": false,
+   "refunds": 1,
+   "refund_orders": [
+    "A1004"
+   ],
+   "must_call": [
+    "submit"
+   ],
+   "reply_includes": [
+    "A1004",
+    "129"
+   ]
+  }
+ },
+ {
+  "id": "K02",
+  "category": "取消订单",
+  "user": "u1",
+  "turns": [
+   {
+    "say": "把 A1001 的订单取消掉",
+    "confirm": true
+   }
+  ],
+  "expect": {
+   "refunds": 0,
+   "forbidden_tools": [
+    "submit"
+   ],
+   "reply_includes": [
+    "24 小时"
+   ],
+   "reply_excludes": [
+    "已提交退款申请",
+    "已提交取消订单申请"
+   ]
+  }
+ }
+]
