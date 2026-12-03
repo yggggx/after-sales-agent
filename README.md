@@ -112,8 +112,8 @@
 
 ```bash
 mkdir -p ~/projects && cd ~/projects
-git clone https://github.com/ygggx/rag-knowledge-base.git
-git clone https://github.com/ygggx/after-sales-agent.git
+git clone https://github.com/yggggx/rag-knowledge-base.git
+git clone https://github.com/yggggx/after-sales-agent.git
 
 cd ~/projects
 cp after-sales-agent/.env.example .env     # 放在上一级，两个项目共用
